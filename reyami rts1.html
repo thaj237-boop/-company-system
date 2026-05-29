@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Company Management</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{margin:0;font-family:Arial;background:#0b0b0b;color:white;}
+header{background:#111;padding:20px;text-align:center;font-size:28px;color:#00eaff;}
+.page{display:none;padding:30px;text-align:center;}
+.active{display:block;}
+.option{background:#1b1b1b;padding:30px;margin:10px;border-radius:10px;cursor:pointer;display:inline-block;}
+.section{background:#1b1b1b;padding:20px;margin-top:20px;border-radius:10px;}
+input,select{padding:8px;margin:5px;border:none;border-radius:5px;}
+button{padding:8px 15px;background:#00eaff;border:none;cursor:pointer;}
+table{width:100%;margin-top:20px;border-collapse:collapse;}
+th,td{border:1px solid #444;padding:8px;text-align:center;}
+th{background:#00eaff;color:black;}
+</style>
+</head>
+
+<body>
+
+<header>RTS CONSTRUCTION LLC</header>
+
+<div id="home" class="page active">
+  <div class="option" onclick="show('electrical')">Electrical Equipment</div>
+</div>
+
+<div id="electrical" class="page">
+  <h2>Electrical Equipment</h2>
+
+  <div class="option" onclick="show('logPage')">Log Register</div>
+  <div class="option" onclick="openData()">Data Register</div>
+
+  <br><br>
+  <button onclick="show('home')">Back</button>
+</div>
+
+<div id="logPage" class="page">
+<h2>Log Register</h2>
+
+<div class="section">
+<h3>INCOMING REGISTER</h3>
+
+<form id="incomingForm">
+<input type="date" id="inDate" required>
+
+<select id="inEquipment" onchange="updateIncoming()" required>
+<option value="">--Select Equipment--</option>
+<option value="cable">Cable</option>
+<option value="panel">Panel</option>
+</select>
+
+<select id="inSize" required><option value="">--Select Size--</option></select>
+<select id="inType" required><option value="">--Select Equipment Type--</option></select>
+<select id="inLength"><option value="">--Select Length--</option></select>
+
+<input type="number" id="inQty" placeholder="Quantity">
+<input type="text" id="inPallet" placeholder="Pallet No">
+<input type="text" id="inLocation" placeholder="Location">
+<input type="text" id="inRemarks" placeholder="Remarks">
+
+<button type="submit">Save Incoming</button>
+</form>
+</div>
+
+<div class="section">
+<h3>OUTGOING REGISTER</h3>
+
+<form id="outgoingForm">
+<input type="date" id="outDate" required>
+
+<select id="outEquipment" onchange="updateOutgoing()" required>
+<option value="">--Select Equipment--</option>
+<option value="cable">Cable</option>
+<option value="panel">Panel</option>
+</select>
+
+<select id="outSize" required><option value="">--Select Size--</option></select>
+<select id="outType" required><option value="">--Select Equipment Type--</option></select>
+<select id="outLength"><option value="">--Select Length--</option></select>
+
+<input type="number" id="outQty" placeholder="Quantity">
+<input type="text" id="outPallet" placeholder="Pallet No">
+<input type="text" id="outLocation" placeholder="Location">
+<input type="text" id="outRemarks" placeholder="Remarks">
+
+<button type="submit">Save Outgoing</button>
+</form>
+</div>
+
+<br>
+<button onclick="show('electrical')">Back</button>
+</div>
+
+<div id="dataPage" class="page">
+<h2>Data Register</h2>
+
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Name</th>
+<th>Size</th>
+<th>Equipment Type</th>
+<th>Length</th>
+<th>Qty</th>
+<th>Pallet</th>
+<th>Location</th>
+<th>Remarks</th>
+</tr>
+</thead>
+<tbody id="dataTable"></tbody>
+</table>
+
+<br>
+<button onclick="show('electrical')">Back</button>
+</div>
+
+<script>
+
+const API = "https://script.google.com/macros/s/AKfycbx4NXUMUuuAGNWxgTM4sCzmi64-KOOD05321wx5ZwffnS0bUl2dnHckpZNDdYZHGTkU/exec";
+
+function show(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function openData(){
+  show("dataPage");
+  loadData();
+}
+
+function fill(equip, size, type, length){
+  size.innerHTML='<option value="">--Select Size--</option>';
+  type.innerHTML='<option value="">--Select Equipment Type--</option>';
+  length.innerHTML='<option value="">--Select Length--</option>';
+
+  if(equip==="cable"){
+    ["16mm","25mm","35mm","70mm","150mm","240mm"].forEach(v=>size.add(new Option(v,v)));
+    ["1 Core","3 Core","5 Core","Armoured","Flexible"].forEach(v=>type.add(new Option(v,v)));
+    ["5m","10m","25m","50m","100m"].forEach(v=>length.add(new Option(v,v)));
+  }
+
+  if(equip==="panel"){
+    ["250A","400A","630A"].forEach(v=>size.add(new Option(v,v)));
+    ["DB","COS","ACOS"].forEach(v=>type.add(new Option(v,v)));
+    length.innerHTML='<option value="Not Required">Not Required</option>';
+  }
+}
+
+function updateIncoming(){
+  fill(inEquipment.value,inSize,inType,inLength);
+}
+
+function updateOutgoing(){
+  fill(outEquipment.value,outSize,outType,outLength);
+}
+
+function renderRow(d){
+  let row=document.createElement("tr");
+  row.innerHTML=`
+    <td>${d.date || ""}</td>
+    <td>${d.type || ""}</td>
+    <td>${d.name || ""}</td>
+    <td>${d.size || ""}</td>
+    <td>${d.equipmentType || ""}</td>
+    <td>${d.length || ""}</td>
+    <td>${d.qty || ""}</td>
+    <td>${d.pallet || ""}</td>
+    <td>${d.location || ""}</td>
+    <td>${d.remarks || ""}</td>
+  `;
+  return row;
+}
+
+function addLive(d){
+  dataTable.prepend(renderRow(d));
+}
+
+async function saveData(data){
+  await fetch(API,{
+    method:"POST",
+    body:JSON.stringify(data)
+  });
+
+  addLive(data);
+}
+
+incomingForm.onsubmit = async e=>{
+  e.preventDefault();
+
+  let data={
+    date:inDate.value,
+    type:"incoming",
+    name:inEquipment.options[inEquipment.selectedIndex].text,
+    size:inSize.value,
+    equipmentType:inType.value,
+    length:inLength.value,
+    qty:inQty.value,
+    pallet:inPallet.value,
+    location:inLocation.value,
+    remarks:inRemarks.value
+  };
+
+  await saveData(data);
+  alert("Incoming Saved");
+  incomingForm.reset();
+};
+
+outgoingForm.onsubmit = async e=>{
+  e.preventDefault();
+
+  let data={
+    date:outDate.value,
+    type:"outgoing",
+    name:outEquipment.options[outEquipment.selectedIndex].text,
+    size:outSize.value,
+    equipmentType:outType.value,
+    length:outLength.value,
+    qty:outQty.value,
+    pallet:outPallet.value,
+    location:outLocation.value,
+    remarks:outRemarks.value
+  };
+
+  await saveData(data);
+  alert("Outgoing Saved");
+  outgoingForm.reset();
+};
+
+async function loadData(){
+  let res=await fetch(API);
+  let data=await res.json();
+
+  dataTable.innerHTML="";
+  data.reverse().forEach(d=>{
+    dataTable.appendChild(renderRow(d));
+  });
+}
+
+</script>
+
+</body>
+</html>
